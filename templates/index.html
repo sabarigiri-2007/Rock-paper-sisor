@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neon Duel — Rock Paper Scissors</title>
+
+  <!-- Futuristic Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <!-- Animated Cyberpunk Background -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="bg-glow bg-glow-cyan"></div>
+    <div class="bg-glow bg-glow-magenta"></div>
+    <div class="neon-grid-floor"></div>
+    <div class="scanlines"></div>
+  </div>
+
+  <!-- Full-screen Canvas for Clash Particles -->
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+
+  <!-- Reusable SVG Symbols (No external image files) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Rock Icon -->
+      <symbol id="icon-rock" viewBox="0 0 100 100">
+        <polygon points="50,10 82,25 92,58 72,88 28,88 10,58 20,25"
+          fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+        <polyline points="20,25 46,42 82,25" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+        <polyline points="46,42 50,70 72,88" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+        <polyline points="10,58 50,70 92,58" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" opacity="0.7" />
+        <circle cx="46" cy="42" r="3.5" fill="currentColor" />
+      </symbol>
+
+      <!-- Paper Icon -->
+      <symbol id="icon-paper" viewBox="0 0 100 100">
+        <path d="M24,12 L62,12 L80,30 L80,88 L24,88 Z"
+          fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="4" stroke-linejoin="round" />
+        <polyline points="62,12 62,30 80,30" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" />
+        <line x1="36" y1="44" x2="68" y2="44" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="36" y1="58" x2="68" y2="58" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="36" y1="72" x2="56" y2="72" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity="0.85" />
+      </symbol>
+
+      <!-- Scissors Icon -->
+      <symbol id="icon-scissors" viewBox="0 0 100 100">
+        <line x1="22" y1="18" x2="72" y2="72" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" />
+        <line x1="78" y1="18" x2="28" y2="72" stroke="currentColor" stroke-width="5.5" stroke-linecap="round" />
+        <circle cx="28" cy="76" r="12" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="4" />
+        <circle cx="72" cy="76" r="12" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="4" />
+        <circle cx="50" cy="48" r="4.5" fill="currentColor" />
+      </symbol>
+
+      <!-- Mute / Unmute Icons -->
+      <symbol id="icon-sound-on" viewBox="0 0 24 24">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" />
+        <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </symbol>
+      <symbol id="icon-sound-off" viewBox="0 0 24 24">
+        <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor" opacity="0.6" />
+        <line x1="16" y1="9" x2="22" y2="15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+        <line x1="22" y1="9" x2="16" y2="15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- Main App Wrapper -->
+  <div id="app" class="app-shell">
+    <!-- Top Controls Bar -->
+    <header class="top-bar">
+      <button id="btn-menu-top" class="icon-btn hidden" type="button" title="Main Menu" aria-label="Main Menu">
+        <span class="btn-label">◀ MENU</span>
+      </button>
+      <div class="brand-mini" id="brand-mini">NEON<span>DUEL</span></div>
+      <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Toggle Sound">
+        <svg class="svg-icon-sm"><use id="mute-icon-use" href="#icon-sound-on"></use></svg>
+        <span id="mute-label" class="btn-label">SFX ON</span>
+      </button>
+    </header>
+
+    <!-- =========================
+         SCREEN 1: START SCREEN
+         ========================= -->
+    <section id="screen-start" class="screen active" aria-label="Start Screen">
+      <div class="hero-card glass-panel">
+        <div class="eyebrow">CYBERPUNK ARENA // RPS-05</div>
+        <h1 class="game-title">
+          <span class="title-cyan">NEON</span>
+          <span class="title-magenta">DUEL</span>
+        </h1>
+        <p class="hero-subtitle">
+          Rock &bull; Paper &bull; Scissors &bull; 5 Health Blocks &bull; Winner Takes the Grid
+        </p>
+
+        <div class="mode-buttons">
+          <button id="btn-start-1p" class="neon-btn neon-btn-cyan" type="button">
+            1 Player <span class="btn-sub">(vs Computer)</span>
+          </button>
+          <button id="btn-start-2p" class="neon-btn neon-btn-magenta" type="button">
+            2 Players <span class="btn-sub">(Same Device)</span>
+          </button>
+        </div>
+
+        <div class="key-legend-mini">
+          <span><strong>1P Keys:</strong> R / P / S or Click/Tap</span>
+          <span><strong>2P Laptop:</strong> P1 A/S/D &bull; P2 J/K/L</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================
+         SCREEN 2: 2P NAME SETUP
+         ========================= -->
+    <section id="screen-names" class="screen" aria-label="Two Player Setup">
+      <div class="setup-card glass-panel">
+        <h2 class="section-title">ENTER <span class="title-magenta">FIGHTERS</span></h2>
+        <form id="form-player-names" class="names-form">
+          <div class="input-group cyan-group">
+            <label for="input-p1-name">Player 1 Name (Cyan)</label>
+            <input id="input-p1-name" type="text" maxlength="16" placeholder="Player 1" autocomplete="off" />
+          </div>
+          <div class="input-group magenta-group">
+            <label for="input-p2-name">Player 2 Name (Magenta)</label>
+            <input id="input-p2-name" type="text" maxlength="16" placeholder="Player 2" autocomplete="off" />
+          </div>
+          <div class="setup-actions">
+            <button id="btn-names-back" class="neon-btn neon-btn-ghost" type="button">Back</button>
+            <button id="btn-names-start" class="neon-btn neon-btn-cyan" type="submit">Start Duel</button>
+          </div>
+        </form>
+        <p id="setup-hint" class="setup-hint"></p>
+      </div>
+    </section>
+
+    <!-- =========================
+         SCREEN 3: BATTLE ARENA
+         ========================= -->
+    <section id="screen-arena" class="screen" aria-label="Battle Arena">
+      <!-- Glassmorphism Score Panel -->
+      <div class="score-panel glass-panel">
+        <div class="fighter-hud hud-p1">
+          <div class="hud-top">
+            <span id="hud-p1-name" class="fighter-name cyan-text">PLAYER 1</span>
+            <span id="hud-p1-streak" class="streak-tag hidden">x0</span>
+          </div>
+          <div id="hud-p1-health" class="health-blocks" aria-label="Player 1 Health"></div>
+        </div>
+
+        <div class="round-hub">
+          <div class="round-label">ROUND</div>
+          <div id="round-number" class="round-number">1</div>
+          <div id="mode-badge" class="mode-badge">1P VS AI</div>
+        </div>
+
+        <div class="fighter-hud hud-p2">
+          <div class="hud-top">
+            <span id="hud-p2-streak" class="streak-tag hidden">x0</span>
+            <span id="hud-p2-name" class="fighter-name magenta-text">CYBER-AI</span>
+          </div>
+          <div id="hud-p2-health" class="health-blocks" aria-label="Opponent Health"></div>
+        </div>
+      </div>
+
+      <!-- Last 5 Rounds History Strip -->
+      <div class="history-bar glass-panel" aria-label="Round History">
+        <span class="history-title">LAST 5</span>
+        <div id="history-list" class="history-list">
+          <span class="history-empty">No rounds yet</span>
+        </div>
+      </div>
+
+      <!-- Split-Screen Battle Field -->
+      <div class="arena-split">
+        <!-- LEFT SIDE: PLAYER 1 (CYAN) -->
+        <div id="side-p1" class="fighter-side side-cyan">
+          <div class="side-header">
+            <h3 id="side-p1-title" class="side-name">PLAYER 1</h3>
+            <div id="p1-status" class="status-pill">Choose your move</div>
+          </div>
+
+          <div id="p1-cards" class="hex-grid" role="group" aria-label="Player 1 choices">
+            <button class="hex-card card-cyan" data-player="p1" data-choice="rock" type="button" aria-label="Player 1 Rock">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-rock"></use></svg>
+                <span class="hex-label">ROCK</span>
+                <span class="key-badge" data-key-p1="rock">R</span>
+              </div>
+            </button>
+            <button class="hex-card card-cyan" data-player="p1" data-choice="paper" type="button" aria-label="Player 1 Paper">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-paper"></use></svg>
+                <span class="hex-label">PAPER</span>
+                <span class="key-badge" data-key-p1="paper">P</span>
+              </div>
+            </button>
+            <button class="hex-card card-cyan" data-player="p1" data-choice="scissors" type="button" aria-label="Player 1 Scissors">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-scissors"></use></svg>
+                <span class="hex-label">SCISSORS</span>
+                <span class="key-badge" data-key-p1="scissors">S</span>
+              </div>
+            </button>
+          </div>
+          <div id="p1-lock-hint" class="lock-hint"></div>
+        </div>
+
+        <!-- CENTER: VS & CLASH STAGE -->
+        <div class="arena-center" aria-live="polite">
+          <div id="vs-emblem" class="vs-emblem">VS</div>
+          <div id="countdown-display" class="countdown-display hidden">3</div>
+
+          <div id="clash-stage" class="clash-stage hidden">
+            <div id="clash-p1" class="clash-token token-cyan">
+              <svg class="clash-icon"><use id="clash-p1-icon" href="#icon-rock"></use></svg>
+              <span id="clash-p1-label" class="clash-name">ROCK</span>
+            </div>
+            <div class="clash-spark">⚡</div>
+            <div id="clash-p2" class="clash-token token-magenta">
+              <svg class="clash-icon"><use id="clash-p2-icon" href="#icon-rock"></use></svg>
+              <span id="clash-p2-label" class="clash-name">ROCK</span>
+            </div>
+          </div>
+
+          <div id="round-banner" class="round-banner hidden"></div>
+          <div id="combo-popup" class="combo-popup hidden">COMBO x3</div>
+        </div>
+
+        <!-- RIGHT SIDE: OPPONENT / AI ROBOT (MAGENTA) -->
+        <div id="side-p2" class="fighter-side side-magenta">
+          <div class="side-header">
+            <h3 id="side-p2-title" class="side-name">CYBER-AI</h3>
+            <div id="p2-status" class="status-pill">Awaiting duel...</div>
+          </div>
+
+          <!-- 1P MODE: Reactive AI Robot Face (Inline SVG) -->
+          <div id="ai-robot-panel" class="ai-robot-panel">
+            <div id="robot-face" class="robot-face mood-idle" role="img" aria-label="AI Robot Opponent">
+              <svg viewBox="0 0 220 200" class="robot-svg">
+                <!-- Antenna -->
+                <line x1="110" y1="12" x2="110" y2="38" stroke="#ff2bd6" stroke-width="5" stroke-linecap="round" />
+                <circle class="robot-antenna-bulb" cx="110" cy="12" r="7" fill="#00f5ff" />
+                <!-- Ears / Audio Nodes -->
+                <rect x="18" y="84" width="16" height="44" rx="6" fill="#2a0f33" stroke="#ff2bd6" stroke-width="3" />
+                <rect x="186" y="84" width="16" height="44" rx="6" fill="#2a0f33" stroke="#ff2bd6" stroke-width="3" />
+                <!-- Head Shell -->
+                <polygon points="48,38 172,38 190,62 190,148 164,174 56,174 30,148 30,62"
+                  fill="#140b24" stroke="#ff2bd6" stroke-width="4" stroke-linejoin="round" />
+                <!-- Inner Visor -->
+                <rect x="46" y="64" width="128" height="58" rx="12" fill="#090412" stroke="#00f5ff" stroke-width="2.5" opacity="0.95" />
+                <!-- Eyes (morphed via CSS classes) -->
+                <g class="robot-eyes">
+                  <rect class="robot-eye eye-left" x="66" y="80" width="28" height="20" rx="6" fill="#ff2bd6" />
+                  <rect class="robot-eye eye-right" x="126" y="80" width="28" height="20" rx="6" fill="#ff2bd6" />
+                </g>
+                <!-- Eyebrow / Emotion Lines -->
+                <line class="brow brow-left" x1="64" y1="74" x2="96" y2="74" stroke="#ff2bd6" stroke-width="3" stroke-linecap="round" opacity="0" />
+                <line class="brow brow-right" x1="124" y1="74" x2="156" y2="74" stroke="#ff2bd6" stroke-width="3" stroke-linecap="round" opacity="0" />
+                <!-- Mouth Grille -->
+                <rect x="70" y="136" width="80" height="22" rx="8" fill="#0a0514" stroke="#ff2bd6" stroke-width="2" />
+                <path id="robot-mouth" d="M 84 147 L 136 147" fill="none" stroke="#00f5ff" stroke-width="4" stroke-linecap="round" />
+              </svg>
+            </div>
+            <p id="ai-mood-text" class="ai-mood-text">READY TO ANALYZE</p>
+          </div>
+
+          <!-- 2P MODE: Player 2 Hexagon Cards -->
+          <div id="p2-cards" class="hex-grid hidden" role="group" aria-label="Player 2 choices">
+            <button class="hex-card card-magenta" data-player="p2" data-choice="rock" type="button" aria-label="Player 2 Rock">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-rock"></use></svg>
+                <span class="hex-label">ROCK</span>
+                <span class="key-badge" data-key-p2="rock">J</span>
+              </div>
+            </button>
+            <button class="hex-card card-magenta" data-player="p2" data-choice="paper" type="button" aria-label="Player 2 Paper">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-paper"></use></svg>
+                <span class="hex-label">PAPER</span>
+                <span class="key-badge" data-key-p2="paper">K</span>
+              </div>
+            </button>
+            <button class="hex-card card-magenta" data-player="p2" data-choice="scissors" type="button" aria-label="Player 2 Scissors">
+              <div class="hex-inner">
+                <svg class="hex-icon"><use href="#icon-scissors"></use></svg>
+                <span class="hex-label">SCISSORS</span>
+                <span class="key-badge" data-key-p2="scissors">L</span>
+              </div>
+            </button>
+          </div>
+          <div id="p2-lock-hint" class="lock-hint"></div>
+        </div>
+      </div>
+
+      <!-- Prompt Bar below Arena -->
+      <div id="arena-prompt" class="arena-prompt">
+        Pick Rock, Paper, or Scissors to start the clash!
+      </div>
+    </section>
+
+    <!-- =========================
+         OVERLAY: PASS THE PHONE (2P Mobile)
+         ========================= -->
+    <div id="overlay-pass" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Pass the phone">
+      <div class="overlay-card glass-panel">
+        <div class="locked-check">Locked &#10003;</div>
+        <h2 class="overlay-title">Pass the phone to <span id="pass-target-name" class="magenta-text">Player 2</span></h2>
+        <p class="overlay-sub">No peeking! Player 1's choice is hidden until both fighters lock in.</p>
+        <button id="btn-pass-ready" class="neon-btn neon-btn-magenta" type="button">I'm Ready</button>
+      </div>
+    </div>
+
+    <!-- =========================
+         SCREEN 4: VICTORY SCREEN
+         ========================= -->
+    <section id="screen-victory" class="screen" aria-label="Victory Screen">
+      <div class="victory-card glass-panel">
+        <div class="eyebrow">MATCH COMPLETE</div>
+        <h2 id="victory-winner" class="victory-winner cyan-text">PLAYER 1 WINS!</h2>
+        <p id="victory-summary" class="victory-summary">Dominated the Neon Arena.</p>
+
+        <div class="victory-stats">
+          <div class="stat-box cyan-group">
+            <span id="stat-p1-name" class="stat-name">PLAYER 1</span>
+            <span id="stat-p1-hp" class="stat-val">5 HP</span>
+          </div>
+          <div class="stat-box magenta-group">
+            <span id="stat-p2-name" class="stat-name">CYBER-AI</span>
+            <span id="stat-p2-hp" class="stat-val">0 HP</span>
+          </div>
+        </div>
+
+        <div class="victory-actions">
+          <button id="btn-rematch" class="neon-btn neon-btn-cyan" type="button">Rematch</button>
+          <button id="btn-main-menu" class="neon-btn neon-btn-magenta" type="button">Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>

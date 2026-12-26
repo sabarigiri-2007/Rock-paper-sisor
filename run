@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Neon Duel launcher for Git Bash / Linux / macOS
+# Usage: ./run
+
+set -e
+cd "$(dirname "$0")"
+
+if [ -x ".venv/Scripts/python.exe" ]; then
+  VENV_PY=".venv/Scripts/python.exe"
+elif [ -x ".venv/bin/python" ]; then
+  VENV_PY=".venv/bin/python"
+else
+  echo "Creating virtual environment (.venv)..."
+  python3 -m venv .venv 2>/dev/null || python -m venv .venv
+  if [ -x ".venv/Scripts/python.exe" ]; then
+    VENV_PY=".venv/Scripts/python.exe"
+  else
+    VENV_PY=".venv/bin/python"
+  fi
+fi
+
+if ! "$VENV_PY" -c "import flask" >/dev/null 2>&1; then
+  echo "Installing dependencies from requirements.txt..."
+  "$VENV_PY" -m pip install -r requirements.txt
+fi
+
+echo "Starting Neon Duel at http://127.0.0.1:5000 ..."
+"$VENV_PY" app.py
